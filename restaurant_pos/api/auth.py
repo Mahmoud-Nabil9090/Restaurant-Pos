@@ -83,14 +83,23 @@ def make_user(username, full_name=None, password=None, roles=None, enabled=None)
     return u
 
 
+def _desk_prefix():
+    try:
+        major = int(str(frappe.__version__).split(".", 1)[0])
+        return "/desk" if major >= 16 else "/app"
+    except Exception:
+        return "/app"
+
+
 @frappe.whitelist()
 def whoami():
     """بتتندّه بعد تسجيل الدخول عشان صفحة الدخول تعرف توديك فين."""
     user = frappe.session.user
     admin = is_admin(user)
+    prefix = _desk_prefix()
     return {
         "user": user,
         "full_name": frappe.utils.get_fullname(user),
         "role": "admin" if admin else "cashier",
-        "route": f"/app/{ADMIN_PAGE}" if admin else f"/app/{CASHIER_PAGE}",
+        "route": f"{prefix}/{ADMIN_PAGE}" if admin else f"{prefix}/{CASHIER_PAGE}",
     }

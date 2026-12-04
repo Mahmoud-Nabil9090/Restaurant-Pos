@@ -253,7 +253,29 @@ render_shell() {
 			});
 		});
 
-		r.on("click", ".ad-link", (e) => frappe.set_route(...String($(e.currentTarget).attr("data-route")).split("/")));
+		r.on("click", ".ad-link", (e) => this.open_route($(e.currentTarget).attr("data-route")));
+	}
+
+	open_route(route) {
+		const parts = String(route || "").split("/").filter(Boolean);
+		if (!parts.length) return;
+
+		const ver = parseInt(((frappe.boot && frappe.boot.versions && frappe.boot.versions.frappe) || "15").split(".")[0], 10);
+		const deskBase = window.location.pathname.startsWith("/desk") || ver >= 16 ? "/desk" : "/app";
+		const slug = (s) => (frappe.router && frappe.router.slug ? frappe.router.slug(s) : String(s).toLowerCase().replace(/ /g, "-"));
+
+		let url;
+		if (parts[0] === "List" && parts[1]) {
+			url = `${deskBase}/${encodeURIComponent(slug(parts[1]))}`;
+		} else if (parts[0] === "query-report" && parts[1]) {
+			url = `${deskBase}/query-report/${encodeURIComponent(parts[1])}`;
+		} else if (parts[0] === "desk" || parts[0] === "Workspaces") {
+			url = deskBase;
+		} else {
+			url = `${deskBase}/${parts.map((p) => encodeURIComponent(p)).join("/")}`;
+		}
+
+		window.location.href = url;
 	}
 
 	set_preset(p) {
@@ -761,6 +783,7 @@ render_shell() {
 
 	load_manage() {
 		const links = [
+			["desk", "🖥️", __("System Home (ERPNext)")],
 			["delivery-orders", "🛵", __("Delivery Orders")],
 			["cashier", "🧾", __("Open Cashier")],
 			["List/Delivery Driver", "🏍", __("Delivery Drivers")],
