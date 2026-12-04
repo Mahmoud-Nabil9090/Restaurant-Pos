@@ -4,6 +4,7 @@ render(item_name)       -> نص SVG للصنف
 render_category(group)  -> نص SVG للتصنيف
 slug(name)              -> اسم الملف
 """
+import hashlib
 import random
 import re
 
@@ -11,7 +12,16 @@ import re
 
 
 def slug(name):
-    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return re.sub(r"[^a-z0-9]+", "-", (name or "").lower()).strip("-")
+
+
+def safe_slug(name, prefix="item"):
+    """ASCII-safe unique filename slug for both English and Arabic names."""
+    s = slug(name)
+    if s and (name or "").isascii():
+        return s
+    h = hashlib.md5((name or "").encode("utf-8")).hexdigest()[:8]
+    return f"{s}-{h}" if s else f"{prefix}-{h}"
 
 
 def shade(hexc, amt):
@@ -791,14 +801,88 @@ def _scaled(body, group):
     return f'<g transform="translate(200 262) scale({k}) translate(-200 -262)">{body}</g>'
 
 
-def render(item_name):
-    group, fn = ART[item_name]
-    c1, c2 = BG[group]
-    return wrap_svg(_scaled(fn(), group), c1, c2)
+FALLBACK_BGS = [
+    ("#fff4e5", "#ffd9a8"),
+    ("#fdeeee", "#f7c9c0"),
+    ("#fffadf", "#ffe58f"),
+    ("#edf8e9", "#c3e8b8"),
+    ("#eaf4fd", "#b9dcf7"),
+    ("#fdecf3", "#f6c4da"),
+    ("#f3e8ff", "#e9d5ff"),
+]
 
 
-def render_category(group):
-    _, fn = ART[CATEGORY_ART[group]]
-    c1, c2 = BG[group]
+def _group_bg(group):
+    if group in BG:
+        return BG[group]
+    idx = int(hashlib.md5((group or "").encode("utf-8")).hexdigest(), 16) % len(FALLBACK_BGS)
+    return FALLBACK_BGS[idx]
+
+
+def _default_plate():
+    """Minimalist cloche / dish illustration for any custom menu item."""
+    s = shadow(248, 125)
+    s += ell(200, 224, 134, 24, "#e5e7eb")
+    s += rect(74, 214, 252, 12, "#d1d5db", 6)
+    s += path("M94,214 C94,128 306,128 306,214 Z", "#f97316")
+    s += path("M122,196 C130,152 174,140 218,144", "none", 'stroke="#fff" stroke-opacity=".35" stroke-width="8" stroke-linecap="round"')
+    s += circ(200, 122, 12, "#ea580c") + circ(197, 119, 4, "#fed7aa", 'opacity=".8"')
+    return s
+
+
+_KEYWORD_ART = (
+    (("burger", "smash", "برجر"), "Beef Burger"),
+    (("chicken", "crispy", "دجاج", "فراخ", "بانية", "بانيه"), "Grilled Chicken"),
+    (("shawarma", "شاورما", "كريب", "crepe", "ساندوتش", "sandwich"), "Chicken Shawarma Plate"),
+    (("kofta", "kebab", "grill", "كفتة", "كباب", "مشويات", "مشوى", "مشوي"), "Mixed Grill"),
+    (("steak", "beef", "لحم", "ستيك"), "Beef Steak"),
+    (("fish", "seafood", "سمك", "جمبري"), "Fish Fillet"),
+    (("pasta", "مكرونة", "باستا"), "Pasta Alfredo"),
+    (("fries", "wedges", "بطاطس"), "French Fries"),
+    (("salad", "سلطة", "تبولة", "فتوش"), "Caesar Salad"),
+    (("coffee", "espresso", "latte", "قهوة", "نسكافيه", "كابتشينو"), "Iced Coffee"),
+    (("juice", "mango", "orange", "lemon", "عصير", "ليمون", "مانجو", "برتقال"), "Fresh Orange Juice"),
+    (("pepsi", "cola", "soda", "7up", "water", "بيبسي", "كولا", "مياه", "مشروب"), "Pepsi"),
+    (("milkshake", "shake", "ميلك شيك", "سموزي"), "Chocolate Milkshake"),
+    (("cake", "brownie", "dessert", "sweet", "waffle", "pancake", "كيك", "حلويات", "وافل", "كنافة", "بسبوسة"), "Cheesecake"),
+    (("ice cream", "ايس كريم", "آيس كريم"), "Ice Cream Cup"),
+)
+
+
+def _match_art(text):
+    low = (text or "").lower()
+    for words, key in _KEYWORD_ART:
+        if any(w in low for w in words):
+            return key
+    return None
+
+
+def render(item_name, group=""):
+    if item_name in ART:
+        g, fn = ART[item_name]
+        c1, c2 = BG[g]
+        return wrap_svg(_scaled(fn(), g), c1, c2)
+    matched = _match_art(f"{item_name} {group}")
+    if matched and matched in ART:
+        g, fn = ART[matched]
+        c1, c2 = _group_bg(group or g)
+        return wrap_svg(_scaled(fn(), g), c1, c2)
+    c1, c2 = _group_bg(group or item_name)
+    return wrap_svg(_default_plate(), c1, c2)
+
+
+def render_category(group, fallback_item=""):
+    if group in CATEGORY_ART:
+        _, fn = ART[CATEGORY_ART[group]]
+        g = group
+    else:
+        matched = _match_art(f"{group} {fallback_item}")
+        if matched and matched in ART:
+            g, fn = ART[matched]
+        else:
+            fn = _default_plate
+            g = group
+    c1, c2 = _group_bg(group)
     c1, c2 = shade(c1, -0.04), shade(c2, -0.08)
-    return wrap_svg(_scaled(fn(), group), c1, c2)
+    body = _scaled(fn(), g) if g in SCALE else fn()
+    return wrap_svg(body, c1, c2)

@@ -1,22 +1,41 @@
-"""يزوّد المنيو بـ 10 أصناف في كل تصنيف، ويعمل لكل صنف وتصنيف صورة.
+"""تجهيز المنيو بالكامل (الأقسام + محطات المطبخ + الأصناف + الأسعار + الصور).
 
-التشغيل:
-    bench --site mahmoud.local execute restaurant_pos.setup.menu_seed.run
+طريقة الاستخدام في أي موقع جديد أو موجود:
+1. عدّل القوائم تحت (CATEGORY_IMAGES اختياري + MENU).
+2. شغّل الأمر:
+    bench --site YOUR_SITE execute restaurant_pos.setup.menu_seed.run
 
-لو عاوز تستبدل الصور الموجودة برسومات جديدة:
-    bench --site mahmoud.local execute restaurant_pos.setup.menu_seed.run --kwargs "{'replace_images': 1}"
+خيارات إضافية (لو احتجتها):
+- استبدال كل الصور التلقائية برسومات جديدة:
+    bench --site YOUR_SITE execute restaurant_pos.setup.menu_seed.run --kwargs "{'replace_images': 1}"
+- إخفاء أي أصناف مطعم قديمة مش موجودة في MENU الحالي:
+    bench --site YOUR_SITE execute restaurant_pos.setup.menu_seed.run --kwargs "{'hide_unlisted': 1}"
+- عدم تعديل أسعار الأصناف الموجودة بالفعل (إضافة الجديد فقط):
+    bench --site YOUR_SITE execute restaurant_pos.setup.menu_seed.run --kwargs "{'update_existing': 0}"
 
-الأصناف الموجودة قبل كده بتفضل بأسعارها وصورها (إلا لو replace_images=1).
+ملحوظة عن الصور:
+- تقدر تسيب خانة الصورة فاضية (5 عناصر في السطر) وهيعمل صورة SVG تلقائية لأي صنف (عربي أو إنجليزي).
+- أو تحط رابط/اسم الصورة كعنصر سادس في السطر:
+    * اسم ملف داخل public/images/menu/ مثلاً: "my-pizza.png"
+    * مسار من ERPNext Files مثلاً: "/files/pizza.jpg"
+    * رابط مباشر: "https://..."
 """
 import os
 
 import frappe
+from frappe.utils import cint, flt
 
 from restaurant_pos.setup import menu_art
 
 IMG_URL = "/assets/restaurant_pos/images/menu"
 
-# (التصنيف, الاسم, محطة المطبخ, السعر, وقت التحضير بالدقايق)
+# صور اختيارية للأقسام: لو سبت القسم فاضي هيتعمله صورة SVG تلقائية
+# مثال: {"مشويات": "/files/grills.jpg", "بيتزا": "pizza.png"}
+CATEGORY_IMAGES = {
+
+}
+
+# (التصنيف، الاسم، محطة المطبخ، السعر، وقت التحضير بالدقايق، [الصورة - اختياري])
 MENU = [
     ("Burgers", "Beef Burger", "Grill", 150, 12),
     ("Burgers", "Chicken Burger", "Grill", 130, 12),
@@ -28,6 +47,7 @@ MENU = [
     ("Burgers", "Crispy Chicken Burger", "Fryer", 145, 12),
     ("Burgers", "Veggie Burger", "Grill", 140, 12),
     ("Burgers", "Kids Mini Burger", "Grill", 95, 8),
+    ("بيتزا" , "بينزا ميكس جبن" ,120 , 20 , "public/images/menu/pizza.jpg"),
     ("Main Dishes", "Grilled Chicken", "Grill", 180, 20),
     ("Main Dishes", "Mixed Grill", "Grill", 260, 25),
     ("Main Dishes", "Chicken Wings", "Fryer", 120, 12),
@@ -81,38 +101,138 @@ MENU = [
 ]
 
 
+def _resolve_image(image):
+    img = (image or "").strip()
+    if not img:
+        return None
+    if img.startswith(("/", "http://", "https://", "data:")):
+        return img
+    return f"{IMG_URL}/{img}"
+
+
+def _parse_row(row):
+    if len(row) == 5:
+        group, name, station, price, prep = row
+        image = None
+    elif len(row) == 6:
+        group, name, station, price, prep, image = row
+    else:
+        raise ValueError(f"Expected 5 or 6 values in MENU row, got {len(row)}: {row!r}")
+    return (
+        group.strip(),
+        name.strip(),
+        (station or "").strip() or None,
+        flt(price),
+        cint(prep),
+        _resolve_image(image),
+    )
+
+
 def _save_svg(fname, svg):
     folder = frappe.get_app_path("restaurant_pos", "public", "images", "menu")
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, fname), "w", encoding="utf-8") as f:
         f.write(svg)
+
+    # لو السيرفر ناسخ مجلد assets بدل symlink، ننسخ الملف فيه عشان الصورة تظهر فورًا من غير bench build
+    assets_root = os.path.abspath(os.path.join(frappe.get_site_path(), "..", "assets", "restaurant_pos"))
+    if os.path.isdir(assets_root) and not os.path.islink(assets_root):
+        assets_menu = os.path.join(assets_root, "images", "menu")
+        os.makedirs(assets_menu, exist_ok=True)
+        with open(os.path.join(assets_menu, fname), "w", encoding="utf-8") as f:
+            f.write(svg)
+
     return f"{IMG_URL}/{fname}"
 
 
-def run(replace_images=0):
-    replace_images = int(replace_images)
-    created = updated = 0
+def _sync_item_price(item_code, price, price_list, update_existing):
+    if not price_list:
+        return
+    existing_price = frappe.db.get_value(
+        "Item Price",
+        {"item_code": item_code, "price_list": price_list, "selling": 1},
+        ["name", "price_list_rate"],
+        as_dict=True,
+    )
+    if existing_price:
+        if update_existing and flt(existing_price.price_list_rate) != flt(price):
+            frappe.db.set_value("Item Price", existing_price.name, "price_list_rate", flt(price))
+    else:
+        frappe.get_doc(
+            {
+                "doctype": "Item Price",
+                "item_code": item_code,
+                "price_list": price_list,
+                "selling": 1,
+                "price_list_rate": flt(price),
+            }
+        ).insert(ignore_permissions=True)
 
-    for station in sorted({m[2] for m in MENU}):
+
+def run(replace_images=0, update_existing=1, hide_unlisted=0):
+    replace_images = cint(replace_images)
+    update_existing = cint(update_existing)
+    hide_unlisted = cint(hide_unlisted)
+
+    rows = [_parse_row(r) for r in MENU]
+    created = updated = hidden = 0
+
+    # 1. محطات المطبخ من المنيو
+    for station in sorted({r[2] for r in rows if r[2]}):
         if not frappe.db.exists("Kitchen Station", station):
-            frappe.get_doc({"doctype": "Kitchen Station", "station_name": station}).insert()
+            frappe.get_doc({"doctype": "Kitchen Station", "station_name": station}).insert(
+                ignore_permissions=True
+            )
+
+    # 2. التصنيفات من المنيو + CATEGORY_IMAGES (أي تصنيف جديد يتعمل تلقائي)
+    groups = []
+    seen_groups = set()
+    first_item_for_group = {}
+    for group, name, *_ in rows:
+        if group not in seen_groups:
+            seen_groups.add(group)
+            groups.append(group)
+            first_item_for_group[group] = name
+    for group in CATEGORY_IMAGES:
+        if group not in seen_groups:
+            seen_groups.add(group)
+            groups.append(group)
 
     group_has_image = frappe.get_meta("Item Group").has_field("image")
-    for group in menu_art.CATEGORY_ART:
+    for group in groups:
         if not frappe.db.exists("Item Group", group):
             frappe.get_doc(
-                {"doctype": "Item Group", "item_group_name": group, "parent_item_group": "All Item Groups"}
-            ).insert()
+                {
+                    "doctype": "Item Group",
+                    "item_group_name": group,
+                    "parent_item_group": "All Item Groups",
+                    "is_group": 0,
+                }
+            ).insert(ignore_permissions=True)
         if group_has_image:
-            current = frappe.db.get_value("Item Group", group, "image")
-            if replace_images or not current:
-                url = _save_svg(f"cat-{menu_art.slug(group)}.svg", menu_art.render_category(group))
-                frappe.db.set_value("Item Group", group, "image", url)
+            explicit_img = _resolve_image(CATEGORY_IMAGES.get(group))
+            if explicit_img:
+                frappe.db.set_value("Item Group", group, "image", explicit_img)
+            else:
+                current = frappe.db.get_value("Item Group", group, "image")
+                if replace_images or not current:
+                    svg = menu_art.render_category(group, first_item_for_group.get(group, ""))
+                    url = _save_svg(f"cat-{menu_art.safe_slug(group, 'cat')}.svg", svg)
+                    frappe.db.set_value("Item Group", group, "image", url)
 
-    for group, name, station, price, prep in MENU:
-        existing = frappe.db.get_value("Item", {"item_name": name}, "name")
+    # 3. الأصناف + الأسعار + الصور
+    price_list = (
+        frappe.db.get_value("Price List", {"selling": 1, "enabled": 1}, "name")
+        or ("Standard Selling" if frappe.db.exists("Price List", "Standard Selling") else None)
+    )
+    active_items = set()
+
+    for group, name, station, price, prep, explicit_image in rows:
+        existing = frappe.db.get_value("Item", {"item_name": name}, "name") or (
+            name if frappe.db.exists("Item", name) else None
+        )
         if not existing:
-            frappe.get_doc(
+            doc = frappe.get_doc(
                 {
                     "doctype": "Item",
                     "item_code": name,
@@ -124,36 +244,64 @@ def run(replace_images=0):
                     "kitchen_station": station,
                     "prep_time_min": prep,
                     "available_today": 1,
+                    "disabled": 0,
                     "standard_rate": price,
                 }
-            ).insert()
-            existing = name
+            ).insert(ignore_permissions=True)
+            existing = doc.name
             created += 1
         else:
             vals = frappe.db.get_value(
-                "Item", existing, ["kitchen_station", "prep_time_min", "standard_rate"], as_dict=True
+                "Item",
+                existing,
+                ["item_group", "kitchen_station", "prep_time_min", "standard_rate"],
+                as_dict=True,
             )
-            patch = {"is_restaurant_item": 1, "available_today": 1}
-            if not vals.kitchen_station:
-                patch["kitchen_station"] = station
-            if not vals.prep_time_min:
-                patch["prep_time_min"] = prep
-            if not vals.standard_rate:
-                patch["standard_rate"] = price
+            patch = {"is_restaurant_item": 1, "available_today": 1, "disabled": 0}
+            if update_existing:
+                patch.update(
+                    {
+                        "item_group": group,
+                        "kitchen_station": station,
+                        "prep_time_min": prep,
+                        "standard_rate": price,
+                    }
+                )
+            else:
+                if not vals.item_group:
+                    patch["item_group"] = group
+                if not vals.kitchen_station and station:
+                    patch["kitchen_station"] = station
+                if not vals.prep_time_min and prep:
+                    patch["prep_time_min"] = prep
+                if not vals.standard_rate:
+                    patch["standard_rate"] = price
             frappe.db.set_value("Item", existing, patch)
             updated += 1
 
-        if name in menu_art.ART:
-            current = frappe.db.get_value("Item", existing, "image")
-            if replace_images or not current:
-                url = _save_svg(f"{menu_art.slug(name)}.svg", menu_art.render(name))
+        active_items.add(existing)
+        _sync_item_price(existing, price, price_list, update_existing)
+
+        if explicit_image:
+            frappe.db.set_value("Item", existing, "image", explicit_image)
+        else:
+            current_img = frappe.db.get_value("Item", existing, "image")
+            if replace_images or not current_img:
+                svg = menu_art.render(name, group)
+                url = _save_svg(f"{menu_art.safe_slug(name)}.svg", svg)
                 frappe.db.set_value("Item", existing, "image", url)
 
-    frappe.db.commit()
+    # 4. اختياري: إخفاء أصناف المطعم القديمة اللي مش في MENU الحالي
+    if hide_unlisted:
+        for old_name in frappe.get_all("Item", filters={"is_restaurant_item": 1, "disabled": 0}, pluck="name"):
+            if old_name not in active_items:
+                frappe.db.set_value("Item", old_name, {"disabled": 1, "available_today": 0})
+                hidden += 1
 
-    counts = {}
-    for g in menu_art.CATEGORY_ART:
-        counts[g] = frappe.db.count("Item", {"item_group": g, "is_restaurant_item": 1})
-    print(f"created={created} updated={updated}")
+    frappe.db.commit()
+    frappe.clear_cache()
+
+    counts = {g: frappe.db.count("Item", {"item_group": g, "is_restaurant_item": 1, "disabled": 0}) for g in groups}
+    print(f"created={created} updated={updated} hidden={hidden}")
     print("items per category:", counts)
     print("Category images supported:", group_has_image)
