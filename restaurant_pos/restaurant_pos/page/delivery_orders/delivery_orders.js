@@ -96,6 +96,32 @@ class DeliveryBoard {
 				.dv-table th { text-align: start; color: #6b7280; font-weight: 600; padding: 8px 6px; border-bottom: 1px solid #e5e7eb; }
 				.dv-table td { padding: 9px 6px; border-bottom: 1px dashed #e5e7eb; vertical-align: top; }
 				.dv-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; gap: 10px; flex-wrap: wrap; }
+
+				@media (max-width: 768px) {
+					.dv { padding-top: 8px; }
+					.dv-sep { display: none; }
+					.dv-tab, .dv-chip { height: 34px; padding: 0 12px; font-size: 12.5px; }
+					.dv-drivers { grid-template-columns: 1fr; gap: 10px; }
+					.dv-panel { padding: 12px; overflow-x: auto; }
+					.dv-list { padding: 0; background: transparent; border: 0; box-shadow: none; overflow: visible; }
+					.dv-list .dv-table, .dv-list .dv-table tbody { display: block; width: 100%; }
+					.dv-list .dv-table thead { display: none; }
+					.dv-list .dv-table tbody tr {
+						display: flex;
+						flex-direction: column;
+						gap: 8px;
+						background: var(--rp-card, #ffffff);
+						border: 1px solid var(--rp-border, #e5e7eb);
+						border-radius: 14px;
+						padding: 12px;
+						margin-bottom: 10px;
+						box-shadow: 0 1px 3px rgba(16, 24, 40, .06);
+					}
+					.dv-list .dv-table td { display: block; padding: 0; border: 0; }
+					.dv-addr { max-width: none; }
+					.dv-acts { width: 100%; }
+					.dv-acts .dv-driver { flex: 1; min-width: 140px; }
+				}
 			</style>
 			<div class="dv">
 				<div class="dv-bar dv-tabs"></div>

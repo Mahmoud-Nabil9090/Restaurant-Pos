@@ -105,11 +105,86 @@ body[data-route="cashier"] .page-body, body[data-route="cashier"] .layout-main {
 .rp-open b { display: block; font-size: 22px; font-weight: 800; color: #fdba74; }
 
 @media (max-width: 1100px) {
-	.rp { flex-direction: column; }
-	.rp-cartbox, .rp-rail { width: 100%; max-height: none; }
-	.rp-types { flex-direction: row; }
-	.rp-type { flex: 1; }
+	.rp { height: auto; min-height: calc(100dvh - 54px); overflow: visible; flex-direction: column; padding: 8px 12px 84px 12px; gap: 12px; }
+	.rp-rail { order: 1; width: 100%; max-height: none; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; scroll-margin-top: 62px; }
+	.rp-rail .rp-label { display: none; }
+	.rp-types { grid-column: 1 / -1; flex-direction: row; gap: 8px; }
+	.rp-type { flex: 1; min-width: 0; height: 54px; padding: 6px 10px; }
+	.rp-board { height: 42px; padding: 0 14px; }
+	.rp-open { margin-top: 0; display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 12px; }
+	.rp-open b { font-size: 16px; }
+	.rp-center { order: 2; flex: none; overflow: visible; scroll-margin-top: 62px; }
+	.rp-cartbox { order: 3; width: 100%; max-height: none; scroll-margin-top: 62px; }
+	.rp-cart { flex: none; min-height: 0; overflow: visible; }
+	.rp-mobbar { display: flex; }
 }
+
+@media (max-width: 768px) {
+	.rp { padding: 6px 10px 84px 10px; gap: 10px; }
+	.rp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 145px; gap: 10px; }
+	.rp-cards.big { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 155px; gap: 10px; }
+	.rp-tables-grid { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)) !important; grid-auto-rows: 68px !important; gap: 8px !important; }
+	.rp-crumb { gap: 8px; font-size: 14px; }
+	.rp-crumb b { font-size: 15px; }
+	.rp-link { height: 32px; padding: 0 12px; font-size: 12px; }
+	.rp-type b { font-size: 13.5px; }
+	.rp-type small { font-size: 11px; }
+	.rp-form { grid-template-columns: 1fr; padding: 14px; gap: 10px; }
+	.rp-form .s3, .rp-form .s2, .rp-form .s1, .rp-form .s6 { grid-column: 1 / -1; }
+}
+
+@media (max-width: 480px) {
+	.rp-adj-label { min-width: 62px; font-size: 11px; }
+	.rp-chips { gap: 4px; }
+	.rp-chip { font-size: 12px; padding: 6px 0; }
+	.rp-line .row-top { gap: 6px; }
+	.rp-line-name { font-size: 13px; }
+	.rp-total { font-size: 19px; }
+}
+
+/* شريط الفاتورة المثبت أسفل شاشة الموبايل */
+.rp-mobbar {
+	display: none;
+	position: fixed;
+	bottom: 0;
+	inset-inline: 0;
+	z-index: 1040;
+	background: #ffffff;
+	border-top: 1px solid #e5e7eb;
+	box-shadow: 0 -4px 16px rgba(16, 24, 40, .10);
+	padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+.rp-mobbar-info { display: flex; flex-direction: column; min-width: 0; cursor: pointer; }
+.rp-mobbar-count { font-size: 11.5px; color: #6b7280; font-weight: 600; }
+.rp-mobbar-total { font-size: 17px; font-weight: 800; color: #111827; white-space: nowrap; }
+.rp-mobbar-btn {
+	height: 40px;
+	padding: 0 18px;
+	border-radius: 12px;
+	border: 0;
+	background: #f97316;
+	color: #ffffff;
+	font-weight: 800;
+	font-size: 13.5px;
+	cursor: pointer;
+	flex: none;
+	white-space: nowrap;
+}
+.rp-mobbar-btn.at-bill { background: #1f2937; color: #ffffff; }
+@media (min-width: 1101px) {
+	.rp-mobbar { display: none !important; }
+}
+html[data-theme="dark"] .rp-mobbar {
+	background: var(--rp-card, #1a1f29);
+	border-top-color: var(--rp-border, #2b3240);
+	box-shadow: 0 -4px 16px rgba(0, 0, 0, .35);
+}
+html[data-theme="dark"] .rp-mobbar-count { color: var(--rp-muted, #9aa3b2); }
+html[data-theme="dark"] .rp-mobbar-total { color: var(--rp-text, #e5e7eb); }
+html[data-theme="dark"] .rp-mobbar-btn.at-bill { background: #374151; }
 
 /* ===== rp-discount-tax: شرائح الخصم والضريبة (بديل زرار Save) ===== */
 .rp-adj { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 6px; }

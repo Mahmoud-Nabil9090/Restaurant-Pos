@@ -200,9 +200,39 @@ class RestaurantCashier {
 					<button class="rp-board">${__("Delivery Orders")}</button>
 					<div class="rp-open"><span>${__("Open orders")}</span><b class="rp-open-count">0</b></div>
 				</div>
+				<div class="rp-mobbar">
+					<div class="rp-mobbar-info">
+						<span class="rp-mobbar-count">0 ${__("items")}</span>
+						<span class="rp-mobbar-total">0.00</span>
+					</div>
+					<button class="rp-mobbar-btn">${__("View Bill")} ↓</button>
+				</div>
 			</div>
 		`);
 		this.$root = main;
+	}
+
+	// هل كارت الفاتورة ظاهر حالياً على شاشة الموبايل؟
+	is_bill_in_view() {
+		const cart = this.$root.find(".rp-cartbox")[0];
+		if (!cart) return false;
+		return cart.getBoundingClientRect().top < window.innerHeight * 0.55;
+	}
+
+	// تحديث نص زرار شريط الموبايل (عرض الفاتورة / الرجوع للمنيو)
+	sync_mobbar_btn() {
+		const btn = this.$root.find(".rp-mobbar-btn");
+		if (!btn.length || !btn.is(":visible")) return;
+		const atBill = this.is_bill_in_view();
+		btn.toggleClass("at-bill", atBill).text(atBill ? `↑ ${__("Menu")}` : `${__("View Bill")} ↓`);
+	}
+
+	// التبديل السريع على الموبايل بين المنيو والفاتورة
+	toggle_mob_view() {
+		const target = this.is_bill_in_view()
+			? this.$root.find(".rp-rail")[0] || this.$root.find(".rp-center")[0]
+			: this.$root.find(".rp-cartbox")[0];
+		if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
 	}
 
 	// ربط كل الضغطات (كليك) بالدوال المناسبة
@@ -241,6 +271,18 @@ class RestaurantCashier {
 		r.on("click", ".rp-send", () => this.send());
 		r.on("click", ".rp-pay", () => this.pay());
 		r.on("click", ".rp-cancel", () => this.cancel());
+		r.on("click", ".rp-mobbar-btn, .rp-mobbar-info", () => this.toggle_mob_view());
+		let scrollTick = false;
+		$(window)
+			.off(".rpCashier")
+			.on("scroll.rpCashier resize.rpCashier", () => {
+				if (scrollTick) return;
+				scrollTick = true;
+				requestAnimationFrame(() => {
+					scrollTick = false;
+					this.sync_mobbar_btn();
+				});
+			});
 	}
 
 	/* ---------- data ---------- */
@@ -742,6 +784,12 @@ class RestaurantCashier {
 			$(el).find(".rp-chip").each((__i, b) => $(b).toggleClass("active", Number($(b).data("v")) === (o[kind] || 0)));
 		});
 		this.$root.find(".rp-sum").text(this.money(t.total));
+		const qtyCount = (o.items || [])
+			.filter((r) => r.kitchen_status !== "Cancelled")
+			.reduce((acc, r) => acc + (r.qty || 0), 0);
+		this.$root.find(".rp-mobbar-count").text(`${qtyCount} ${__("items")}`);
+		this.$root.find(".rp-mobbar-total").text(this.money(t.total));
+		this.sync_mobbar_btn();
 	}
 
 	// دوس على نسبة تتفعّل، دوس عليها تاني تتلغي

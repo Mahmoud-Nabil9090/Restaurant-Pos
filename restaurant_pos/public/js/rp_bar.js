@@ -37,7 +37,19 @@
 	#rp-bar .rb-btn:hover { border-color: #f97316; color: #ea580c; }
 	#rp-bar .rb-out { color: #dc2626; border-color: rgba(220,38,38,.3); }
 	#rp-bar .rb-out:hover { background: #dc2626; border-color: #dc2626; color: #fff; }
-	@media (max-width: 760px) { #rp-bar .rb-nav, #rp-bar .rb-hello span { display: none; } }`;
+	@media (max-width: 760px) {
+		#rp-bar { padding: 0 8px; gap: 6px; }
+		#rp-bar .rb-brand-name, #rp-bar .rb-hello, #rp-bar .rb-role { display: none; }
+		#rp-bar .rb-logo { width: 30px; height: 30px; flex: none; }
+		#rp-bar .rb-nav { gap: 4px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+		#rp-bar .rb-nav::-webkit-scrollbar { display: none; }
+		#rp-bar .rb-link { height: 28px; padding: 0 10px; font-size: 11.5px; white-space: nowrap; flex: none; }
+		#rp-bar .rb-right { gap: 6px; flex: none; }
+		#rp-bar .rb-btn { height: 28px; padding: 0 9px; font-size: 11.5px; }
+	}
+	@media (max-width: 440px) {
+		#rp-bar .rb-out-text { display: none; }
+	}`;
 
 	const esc = (v) => (window.frappe && frappe.utils ? frappe.utils.escape_html(String(v == null ? "" : v)) : String(v || ""));
 	const route0 = () => ((window.frappe && frappe.get_route && frappe.get_route()[0]) || "").toLowerCase();
@@ -82,13 +94,13 @@
 		if (isAdmin()) links.push(["admin-panel", __("Admin Panel")]);
 		const nav = links.map(([r, l]) => `<button class="rb-link" data-r="${r}">${esc(l)}</button>`).join("");
 		$(`<div id="rp-bar">
-			<div class="rb-brand"><span class="rb-logo">${logo}</span>${esc(RP_BRAND)}</div>
+			<div class="rb-brand"><span class="rb-logo">${logo}</span><span class="rb-brand-name">${esc(RP_BRAND)}</span></div>
 			<div class="rb-nav">${nav}</div>
 			<div class="rb-right">
 				<span class="rb-hello"><span>${__("Welcome")}</span><b>${esc(name)}</b></span>
 				<span class="rb-role">${esc(role)}</span>
 				<button class="rb-btn rb-theme" title="${__("Dark / Light")}">🌓</button>
-				<button class="rb-btn rb-out">⎋ ${__("Log out")}</button>
+				<button class="rb-btn rb-out" title="${__("Log out")}" aria-label="${__("Log out")}">⎋ <span class="rb-out-text">${__("Log out")}</span></button>
 			</div>
 		</div>`).appendTo("body");
 		$("#rp-bar")
