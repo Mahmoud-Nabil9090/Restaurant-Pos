@@ -35,14 +35,13 @@
 		});
 	}
 
-	// أول تحميل: الكاشير دايمًا يفضل جوه شاشة الكاشير
+	// أول تحميل: أدمن -> لوحة الإدارة، كاشير -> الكاشير
 	function land() {
 		const w = who();
-		if (!w.cashier) return;
+		if (!w.kiosk) return;
 		const first = frappe.get_route()[0] || "";
-		if (!first || first === "Workspaces") {
-			frappe.set_route("cashier");
-		}
+		const bounce = !first || first === "Workspaces" || (w.is_admin && first === "cashier");
+		if (bounce) frappe.set_route(w.is_admin ? "admin-panel" : "cashier");
 	}
 
 	// الكاشير ما يخرجش للـ Workspaces
@@ -52,15 +51,10 @@
 		if (!first || first === "Workspaces") frappe.set_route("cashier");
 	}
 
-	function is_pos_route() {
-		const r = (frappe.get_route()[0] || "").toLowerCase();
-		return ["cashier", "delivery-orders", "admin-panel"].includes(r);
-	}
-
 	function topbar() {
 		const w = who();
-		const route = (frappe.get_route()[0] || "").toLowerCase();
-		if (!w.kiosk || route === "admin-panel" || !is_pos_route()) {
+		const route = frappe.get_route()[0];
+		if (!w.kiosk || route === "admin-panel") {
 			$(".rp-top").remove();
 			return;
 		}
@@ -100,8 +94,7 @@
 			);
 		} catch (e) {}
 		const apply = () => {
-			const w = who();
-			$("body").toggleClass("rp-kiosk", w.cashier || (w.is_admin && is_pos_route()));
+			$("body").toggleClass("rp-kiosk", who().kiosk);
 			topbar();
 		};
 		apply();
