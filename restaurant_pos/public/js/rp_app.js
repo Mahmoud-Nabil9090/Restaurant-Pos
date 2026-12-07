@@ -51,10 +51,15 @@
 		if (!first || first === "Workspaces") frappe.set_route("cashier");
 	}
 
+	function is_pos_route() {
+		const r = ((frappe.get_route && frappe.get_route()[0]) || "").toLowerCase();
+		return ["cashier", "delivery-orders", "admin-panel"].includes(r);
+	}
+
 	function topbar() {
 		const w = who();
-		const route = frappe.get_route()[0];
-		if (!w.kiosk || route === "admin-panel") {
+		const route = ((frappe.get_route && frappe.get_route()[0]) || "").toLowerCase();
+		if (!w.kiosk || route === "admin-panel" || !is_pos_route()) {
 			$(".rp-top").remove();
 			return;
 		}
@@ -94,7 +99,8 @@
 			);
 		} catch (e) {}
 		const apply = () => {
-			$("body").toggleClass("rp-kiosk", who().kiosk);
+			const w = who();
+			$("body").toggleClass("rp-kiosk", w.cashier || (w.is_admin && is_pos_route()));
 			topbar();
 		};
 		apply();

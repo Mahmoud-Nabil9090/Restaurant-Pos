@@ -253,7 +253,35 @@ render_shell() {
 			});
 		});
 
-		r.on("click", ".ad-link", (e) => frappe.set_route(...String($(e.currentTarget).attr("data-route")).split("/")));
+		r.on("click", ".ad-link", (e) => this.open_route($(e.currentTarget).attr("data-route")));
+	}
+
+	open_route(route) {
+		const parts = String(route || "").split("/").filter(Boolean);
+		if (!parts.length) return;
+
+		// صفحات الـ POS الداخلية بتفتح مباشرة بالراوتر بدون إعادة تحميل عشان ما يحصلش redirect للأدمن
+		const head = parts[0].toLowerCase();
+		if (head === "cashier" || head === "delivery-orders") {
+			frappe.set_route(...parts);
+			return;
+		}
+
+		// روابط ERPNext (List / query-report) بتفتح بالرابط المباشر المتوافق مع Frappe v15 (/app) و v16 (/desk)
+		const ver = parseInt(((frappe.boot && frappe.boot.versions && frappe.boot.versions.frappe) || "15").split(".")[0], 10);
+		const deskBase = window.location.pathname.startsWith("/desk") || ver >= 16 ? "/desk" : "/app";
+		const slug = (s) => (frappe.router && frappe.router.slug ? frappe.router.slug(s) : String(s).toLowerCase().replace(/ /g, "-"));
+
+		let url;
+		if (parts[0] === "List" && parts[1]) {
+			url = `${deskBase}/${encodeURIComponent(slug(parts[1]))}`;
+		} else if (parts[0] === "query-report" && parts[1]) {
+			url = `${deskBase}/query-report/${encodeURIComponent(parts[1])}`;
+		} else {
+			url = `${deskBase}/${parts.map((p) => encodeURIComponent(p)).join("/")}`;
+		}
+
+		window.location.href = url;
 	}
 
 	set_preset(p) {
