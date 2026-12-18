@@ -23,11 +23,11 @@ from frappe.utils import cint
 #    التذكرة بتروح لمحطة الصنف اللي الكاشير طلبه
 # ═══════════════════════════════════════════════════════════════
 STATIONS = [
-    "Grill",
-    "Fryer",
-    "Cold Kitchen",
-    "Beverages",
-    "Dessert",
+    "كشري",
+    "طواجن",
+    "جريل",
+    "حلو",
+    "إضافات",
 ]
 
 # ═══════════════════════════════════════════════════════════════
@@ -35,12 +35,12 @@ STATIONS = [
 #    كل مجموعة بتظهر كـ tab في شاشة الكاشير
 # ═══════════════════════════════════════════════════════════════
 GROUPS = [
-    "Burgers",
-    "Main Dishes",
-    "Sides",
-    "Salads",
-    "Drinks",
-    "Desserts",
+    "كشري علب",
+    "كشري أطباق",
+    "طواجن",
+    "سندوتشات",
+    "حلو",
+    "إضافات",
 ]
 
 # ═══════════════════════════════════════════════════════════════
@@ -51,60 +51,57 @@ GROUPS = [
 #    الأصناف الجديدة اللي تضيفها هنا هتظهر في الكاشير فورًا بعد التشغيل.
 # ═══════════════════════════════════════════════════════════════
 ITEMS = [
-    # --- Burgers ---
-    ("Burgers", "Classic Beef Burger", 120, "Grill", 12),
-    ("Burgers", "Cheese Burger", 140, "Grill", 12),
-    ("Burgers", "Double Smash Burger", 180, "Grill", 14),
-    ("Burgers", "Crispy Chicken Burger", 130, "Fryer", 12),
-    ("Burgers", "Mushroom Swiss Burger", 160, "Grill", 14),
-    ("Burgers", "Spicy Jalapeno Burger", 155, "Grill", 12),
-    ("Burgers", "BBQ Bacon Burger", 170, "Grill", 14),
-    ("Burgers", "Veggie Burger", 110, "Grill", 12),
+    # --- كشري علب ---
+    ("كشري علب", "علبة كشري صغيرة", 30, "كشري", 3),
+    ("كشري علب", "علبة كشري وسط", 40, "كشري", 3),
+    ("كشري علب", "علبة كشري كبيرة", 50, "كشري", 4),
+    ("كشري علب", "علبة كشري سوبر", 65, "كشري", 4),
+    ("كشري علب", "علبة كشري عائلي", 120, "كشري", 6),
 
-    # --- Main Dishes ---
-    ("Main Dishes", "Grilled Chicken", 160, "Grill", 20),
-    ("Main Dishes", "Mixed Grill Platter", 240, "Grill", 25),
-    ("Main Dishes", "Chicken Wings (8 pcs)", 110, "Fryer", 12),
-    ("Main Dishes", "Chicken Strips", 100, "Fryer", 10),
-    ("Main Dishes", "Beef Steak", 280, "Grill", 22),
-    ("Main Dishes", "Pasta Alfredo", 140, "Grill", 14),
-    ("Main Dishes", "Chicken Shawarma Plate", 130, "Grill", 12),
-    ("Main Dishes", "Fish Fillet", 200, "Fryer", 15),
+    # --- كشري أطباق ---
+    ("كشري أطباق", "طبق كشري صغير", 35, "كشري", 3),
+    ("كشري أطباق", "طبق كشري وسط", 45, "كشري", 3),
+    ("كشري أطباق", "طبق كشري كبير", 55, "كشري", 4),
+    ("كشري أطباق", "طبق كشري مخصوص", 70, "كشري", 5),
+    ("كشري أطباق", "طبق كشري بالكبدة", 85, "كشري", 6),
+    ("كشري أطباق", "طبق كشري بالسجق", 85, "كشري", 6),
 
-    # --- Sides ---
-    ("Sides", "French Fries", 45, "Fryer", 7),
-    ("Sides", "Cheese Fries", 65, "Fryer", 8),
-    ("Sides", "Onion Rings", 50, "Fryer", 7),
-    ("Sides", "Mozzarella Sticks", 70, "Fryer", 8),
-    ("Sides", "Garlic Bread", 40, "Grill", 6),
-    ("Sides", "Coleslaw", 30, "Cold Kitchen", 3),
-    ("Sides", "Potato Wedges", 55, "Fryer", 9),
-    ("Sides", "Nachos", 80, "Cold Kitchen", 6),
+    # --- طواجن ---
+    ("طواجن", "طاجن مكرونة لحمة مفرومة", 65, "طواجن", 12),
+    ("طواجن", "طاجن مكرونة فراخ", 75, "طواجن", 12),
+    ("طواجن", "طاجن مكرونة كبدة", 75, "طواجن", 12),
+    ("طواجن", "طاجن مكرونة سجق", 75, "طواجن", 12),
+    ("طواجن", "طاجن مكرونة ميكس لحوم", 95, "طواجن", 14),
+    ("طواجن", "طاجن مكرونة بالجبنة الموتزاريلا", 85, "طواجن", 14),
 
-    # --- Salads ---
-    ("Salads", "Caesar Salad", 85, "Cold Kitchen", 5),
-    ("Salads", "Greek Salad", 80, "Cold Kitchen", 5),
-    ("Salads", "Chicken Salad", 95, "Cold Kitchen", 6),
-    ("Salads", "Fattoush", 65, "Cold Kitchen", 5),
-    ("Salads", "Garden Salad", 55, "Cold Kitchen", 4),
+    # --- سندوتشات ---
+    ("سندوتشات", "سندوتش كبدة إسكندراني", 35, "جريل", 7),
+    ("سندوتشات", "سندوتش سجق شرقي", 35, "جريل", 7),
+    ("سندوتشات", "سندوتش سوسيس", 30, "جريل", 6),
+    ("سندوتشات", "سندوتش بطاطس", 20, "جريل", 6),
+    ("سندوتشات", "سندوتش بطاطس بالجبنة", 30, "جريل", 7),
+    ("سندوتشات", "سندوتش شاورما فراخ", 55, "جريل", 8),
+    ("سندوتشات", "سندوتش ميكس كبدة وسجق", 45, "جريل", 8),
 
-    # --- Drinks ---
-    ("Drinks", "Pepsi", 20, "Beverages", 1),
-    ("Drinks", "7Up", 20, "Beverages", 1),
-    ("Drinks", "Mineral Water", 10, "Beverages", 1),
-    ("Drinks", "Fresh Orange Juice", 50, "Beverages", 3),
-    ("Drinks", "Mango Juice", 55, "Beverages", 3),
-    ("Drinks", "Lemon Mint", 40, "Beverages", 3),
-    ("Drinks", "Iced Coffee", 50, "Beverages", 4),
-    ("Drinks", "Turkish Coffee", 30, "Beverages", 4),
+    # --- حلو ---
+    ("حلو", "رز بلبن سادة", 25, "حلو", 2),
+    ("حلو", "رز بلبن بالمكسرات", 35, "حلو", 2),
+    ("حلو", "رز بلبن فرن", 35, "حلو", 6),
+    ("حلو", "أم علي", 45, "حلو", 8),
+    ("حلو", "أم علي بالمكسرات", 55, "حلو", 8),
+    ("حلو", "مهلبية", 25, "حلو", 2),
+    ("حلو", "كريم كراميل", 30, "حلو", 2),
 
-    # --- Desserts ---
-    ("Desserts", "Cheesecake", 75, "Dessert", 2),
-    ("Desserts", "Chocolate Brownie", 60, "Dessert", 4),
-    ("Desserts", "Ice Cream Cup", 45, "Dessert", 2),
-    ("Desserts", "Om Ali", 65, "Dessert", 8),
-    ("Desserts", "Tiramisu", 80, "Dessert", 2),
-    ("Desserts", "Waffle", 75, "Dessert", 7),
+    # --- إضافات ---
+    ("إضافات", "إضافة بصل مقرمش (تقلية)", 10, "إضافات", 1),
+    ("إضافات", "إضافة حمص", 10, "إضافات", 1),
+    ("إضافات", "إضافة عدس", 10, "إضافات", 1),
+    ("إضافات", "إضافة صلصة", 10, "إضافات", 1),
+    ("إضافات", "إضافة دقة", 5, "إضافات", 1),
+    ("إضافات", "إضافة شطة زيت", 5, "إضافات", 1),
+    ("إضافات", "إضافة كبدة", 30, "جريل", 5),
+    ("إضافات", "إضافة سجق", 30, "جريل", 5),
+    ("إضافات", "عيش محمص", 10, "إضافات", 2),
 ]
 
 # ═══════════════════════════════════════════════════════════════
@@ -361,3 +358,38 @@ def remove():
     frappe.db.commit()
     frappe.clear_cache()
     print("\n✅ خلصنا المسح. الأقسام والمحطات والسواقين سيبتهم (امسحهم يدوي لو عايز).\n")
+
+
+def clear_old_items():
+    """يمسح أو يخفي أي أصناف مطعم قديمة مش موجودة في ITEMS الحالية.
+
+    bench --site YOUR_SITE execute restaurant_pos.setup.seed_data.clear_old_items
+    """
+    keep = {name for _g, name, *_ in ITEMS}
+    old_items = frappe.get_all(
+        "Item",
+        filters={"is_restaurant_item": 1},
+        fields=["name", "item_name"],
+    )
+    removed = hidden = 0
+    for row in old_items:
+        if row.name in keep or row.item_name in keep:
+            continue
+        used = (
+            frappe.db.exists("Restaurant Order Item", {"item": row.name})
+            or frappe.db.exists("Sales Invoice Item", {"item_code": row.name})
+        )
+        if used:
+            frappe.db.set_value("Item", row.name, {"disabled": 1, "available_today": 0})
+            hidden += 1
+        else:
+            try:
+                frappe.delete_doc("Item", row.name, ignore_permissions=True, force=True)
+                removed += 1
+            except Exception:
+                frappe.db.rollback()
+                frappe.db.set_value("Item", row.name, {"disabled": 1, "available_today": 0})
+                hidden += 1
+    frappe.db.commit()
+    frappe.clear_cache()
+    print(f"🧹 تم التنظيف: محذوف {removed} | مخفي (مرتبط بأوردرات) {hidden}")
